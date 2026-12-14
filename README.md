@@ -1,3 +1,26 @@
+## English summary
+
+Practice project: migrating 33.6 million NYC taxi trips from PostgreSQL (transactional database) to a Parquet data lake with PySpark, and measuring which optimizations actually pay off.
+
+| Metric | Result |
+|---|---|
+| Storage (January) | 613 MB in Postgres → 83 MB in Parquet (~7x smaller) |
+| Migration without / with monthly partitioning | 111 s / 145 s (+30%) |
+| One-month query, unpartitioned → partitioned | 0.84 s → 0.10 s (~8x faster) |
+
+- Partitioning slows the write down once but speeds up every read.
+- The bottleneck is the single-connection JDBC read; next step is parallel JDBC reads.
+- Idempotent load into Postgres (overwrite + truncate).
+- Partitioning exposed invalid dates in the source (taximeter clock errors), kept raw and flagged for cleanup.
+
+**Stack:** PySpark 3.5 · PostgreSQL 16 · Docker · Parquet · Ubuntu (WSL)
+
+**Status:** done
+
+*The full documentation and setup steps below are in Spanish.*
+
+---
+
 # Migración de una base transaccional a un data lake con PySpark
 
 Proyecto de práctica: migrar 33,6 millones de viajes de taxi desde PostgreSQL (base transaccional) a un data lake en Parquet, y medir dónde está el beneficio real de cada optimización.
@@ -92,10 +115,10 @@ Descargar los Parquet de *Yellow Taxi Trip Records* de enero a septiembre 2026 d
 ### 7. Ejecutar en orden
 
 ```bash
-python cargar_viajes.py          # Parquet -> Postgres (simula la base transaccional)
-python migrar_lake.py            # Postgres -> lake sin particionar
-python migrar_lake_por_mes.py    # Postgres -> lake particionado por mes
-python medir_enero.py            # misma consulta en los dos lakes
+python 01_cargar_viajes.py       # Parquet -> Postgres (simula la base transaccional)
+python 02_migrar_lake.py         # Postgres -> lake sin particionar
+python 03_migrar_lake_por_mes.py # Postgres -> lake particionado por mes
+python 04_medir_enero.py         # misma consulta en los dos lakes
 ```
 
 Verificación rápida en Postgres:
